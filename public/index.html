@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeOS — Sistema de Trading Crypto</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Sora:wght@300;400;600;700;800;900&display=swap');
+:root{--bg:#04050c;--s1:#07080f;--s2:#0b0d18;--border:#141826;--border2:#1c2438;--cyan:#22d3ee;--green:#4ade80;--red:#fb7185;--yellow:#facc15;--purple:#c084fc;--text:#c8d8f0;--muted:#2a3a5c;}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;}
+
+/* NAV */
+nav{display:flex;align-items:center;padding:18px 40px;border-bottom:1px solid var(--border);background:var(--s1);}
+.logo{font-family:'Sora',sans-serif;font-size:22px;font-weight:900;letter-spacing:-0.5px;}
+.logo span{color:var(--cyan);}
+.logo em{font-style:normal;font-weight:300;font-size:11px;color:var(--muted);margin-left:8px;letter-spacing:2px;}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:6px;}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.status-txt{font-size:10px;color:var(--green);letter-spacing:1px;}
+
+/* HERO */
+.hero{text-align:center;padding:80px 40px 60px;}
+.hero-tag{display:inline-block;font-size:10px;letter-spacing:3px;color:var(--cyan);border:1px solid rgba(34,211,238,.25);padding:4px 14px;border-radius:20px;margin-bottom:24px;font-weight:500;text-transform:uppercase;}
+.hero-title{font-family:'Sora',sans-serif;font-size:52px;font-weight:900;line-height:1.05;letter-spacing:-2px;margin-bottom:16px;background:linear-gradient(135deg,#c8d8f0 0%,#22d3ee 50%,#c084fc 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:16px;color:var(--muted);max-width:520px;margin:0 auto 40px;line-height:1.7;font-weight:400;}
+.hero-cta{display:inline-flex;align-items:center;gap:8px;background:var(--cyan);color:#000;font-family:'Sora',sans-serif;font-weight:700;font-size:14px;padding:12px 28px;border-radius:6px;text-decoration:none;transition:all .2s;}
+.hero-cta:hover{background:#67e8f9;transform:translateY(-1px);}
+
+/* WORKFLOW */
+.workflow{padding:20px 40px 60px;max-width:900px;margin:0 auto;}
+.section-label{font-size:9px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:24px;text-align:center;}
+.flow-steps{display:flex;align-items:flex-start;gap:0;position:relative;}
+.flow-step{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;}
+.flow-step:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:14px;color:var(--border2);font-size:18px;}
+.step-num{width:32px;height:32px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:'Sora',sans-serif;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;}
+.step-day{font-size:8px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.step-tool{font-size:10px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.step-desc{font-size:9px;color:var(--muted);line-height:1.5;}
+
+/* TOOLS GRID */
+.tools{padding:0 40px 80px;max-width:1100px;margin:0 auto;}
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.tool-card{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:20px;text-decoration:none;color:inherit;transition:all .2s;position:relative;overflow:hidden;}
+.tool-card::before{content:'';position:absolute;inset:0;opacity:0;transition:opacity .2s;}
+.tool-card:hover{border-color:var(--border2);transform:translateY(-2px);}
+.tool-card:hover::before{opacity:1;}
+.tool-card.primary{border-left:3px solid var(--cyan);}
+.tool-card.bull{border-left:3px solid var(--green);}
+.tool-card.orange{border-left:3px solid #fb923c;}
+.tool-card.purple{border-left:3px solid var(--purple);}
+.tool-card.yellow{border-left:3px solid var(--yellow);}
+
+.tc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.tc-icon{font-size:20px;}
+.tc-badge{font-size:8px;padding:2px 7px;border-radius:3px;letter-spacing:1px;font-weight:600;}
+.badge-cyan{background:rgba(34,211,238,.1);color:var(--cyan);border:1px solid rgba(34,211,238,.2);}
+.badge-green{background:rgba(74,222,128,.1);color:var(--green);border:1px solid rgba(74,222,128,.2);}
+.badge-orange{background:rgba(251,146,60,.1);color:#fb923c;border:1px solid rgba(251,146,60,.2);}
+.badge-purple{background:rgba(192,132,252,.1);color:var(--purple);border:1px solid rgba(192,132,252,.2);}
+.badge-yellow{background:rgba(250,204,21,.1);color:var(--yellow);border:1px solid rgba(250,204,21,.2);}
+
+.tc-name{font-family:'Sora',sans-serif;font-size:15px;font-weight:800;margin-bottom:4px;}
+.tc-file{font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:10px;}
+.tc-desc{font-size:11px;color:var(--muted);line-height:1.65;margin-bottom:12px;}
+.tc-features{display:flex;flex-wrap:wrap;gap:4px;}
+.feat{font-size:8px;padding:2px 6px;border-radius:2px;background:rgba(44,55,80,.5);color:var(--muted);border:1px solid var(--border2);}
+
+.tool-card-wide{grid-column:span 2;}
+.tool-card.disabled{opacity:.5;pointer-events:none;}
+
+/* FOOTER */
+footer{padding:30px 40px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.footer-logo{font-family:'Sora',sans-serif;font-size:13px;font-weight:700;color:var(--muted);}
+.footer-logo span{color:var(--cyan);}
+.footer-txt{font-size:10px;color:var(--muted);}
+
+@media(max-width:768px){.hero-title{font-size:32px;}.tools-grid{grid-template-columns:1fr;}.tool-card-wide{grid-column:span 1;}.flow-steps{flex-direction:column;gap:12px;}.flow-step:not(:last-child)::after{content:'↓';right:auto;left:50%;top:auto;bottom:-16px;transform:translateX(-50%);}.workflow{padding:20px 20px 60px;}.tools{padding:0 20px 60px;}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Trade<span>OS</span> <em>CRYPTO TRADING SYSTEM</em></div>
+  <div class="nav-right">
+    <div class="status-dot"></div>
+    <span class="status-txt">BINANCE · LIVE</span>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">Sistema de Análisis Técnico</div>
+  <h1 class="hero-title">TradeOS</h1>
+  <p class="hero-sub">5 herramientas integradas para operar crypto en Binance — análisis multi-timeframe, setups con niveles exactos, backtesting y ranking de estrategias.</p>
+  <a class="hero-cta" href="tradeos-analyst.html">✦ Abrir AI Analyst →</a>
+</div>
+
+<div class="workflow">
+  <div class="section-label">Flujo de trabajo semanal</div>
+  <div class="flow-steps">
+    <div class="flow-step">
+      <div class="step-num">1</div>
+      <div class="step-day">Lunes</div>
+      <div class="step-tool">Strategy Lab</div>
+      <div class="step-desc">Qué estrategia funciona esta semana</div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">2</div>
+      <div class="step-day">Cada mañana</div>
+      <div class="step-tool">AI Analyst</div>
+      <div class="step-desc">Bias del día y fase del mercado</div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">3</div>
+      <div class="step-day">Antes de operar</div>
+      <div class="step-tool">Setup Planner</div>
+      <div class="step-desc">Niveles exactos de entrada</div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">4</div>
+      <div class="step-day">Durante el día</div>
+      <div class="step-tool">Live Dashboard</div>
+      <div class="step-desc">Monitoreo en tiempo real</div>
+    </div>
+    <div class="flow-step">
+      <div class="step-num">5</div>
+      <div class="step-day">Viernes</div>
+      <div class="step-tool">Backtester</div>
+      <div class="step-desc">Revisión y optimización</div>
+    </div>
+  </div>
+</div>
+
+<div class="tools">
+  <div class="section-label">Las 5 herramientas</div>
+  <div class="tools-grid">
+
+    <!-- AI Analyst -->
+    <a class="tool-card primary" href="tradeos-analyst.html">
+      <div class="tc-top">
+        <div class="tc-icon">✦</div>
+        <div class="tc-badge badge-cyan">IA · AUTO-REFRESH 2min</div>
+      </div>
+      <div class="tc-name">AI Analyst</div>
+      <div class="tc-file">tradeos-analyst.html</div>
+      <div class="tc-desc">Gráfico limpio + Claude analiza en tiempo real. Multi-timeframe (1D → 15m), zonas S/R con confluencias, fase del mercado y señal de entrada.</div>
+      <div class="tc-features">
+        <span class="feat">MTF top-down</span>
+        <span class="feat">S/R multi-confluencia</span>
+        <span class="feat">Fase Bull/Bear/Acum</span>
+        <span class="feat">Claude Sonnet</span>
+        <span class="feat">Streaming IA</span>
+      </div>
+    </a>
+
+    <!-- Setup Planner -->
+    <a class="tool-card bull" href="tradeos-planner.html">
+      <div class="tc-top">
+        <div class="tc-icon">⚡</div>
+        <div class="tc-badge badge-green">3 MODOS</div>
+      </div>
+      <div class="tc-name">Setup Planner</div>
+      <div class="tc-file">tradeos-planner.html</div>
+      <div class="tc-desc">Genera setups pre-entrada con precio exacto, SL, TP×2, apalancamiento calculado y validación multi-timeframe. Conservador, Activo o Paper.</div>
+      <div class="tc-features">
+        <span class="feat">Entrada exacta</span>
+        <span class="feat">Pos. sizing</span>
+        <span class="feat">SL / TP×2</span>
+        <span class="feat">Análisis IA por setup</span>
+        <span class="feat">Modo paper</span>
+      </div>
+    </a>
+
+    <!-- Live Dashboard -->
+    <a class="tool-card orange" href="tradeos-live.html">
+      <div class="tc-top">
+        <div class="tc-icon">📡</div>
+        <div class="tc-badge badge-orange">LIVE · 30s</div>
+      </div>
+      <div class="tc-name">Live Dashboard</div>
+      <div class="tc-file">tradeos-live.html</div>
+      <div class="tc-desc">Dashboard en tiempo real con velas, EMA, RSI, MACD, Bollinger, VWAP, volume profile, mapa de liquidaciones estimadas y señal en vivo.</div>
+      <div class="tc-features">
+        <span class="feat">Velas tiempo real</span>
+        <span class="feat">RSI · MACD</span>
+        <span class="feat">Bollinger · VWAP</span>
+        <span class="feat">Volume profile</span>
+        <span class="feat">Mapa liquidaciones</span>
+      </div>
+    </a>
+
+    <!-- Backtester -->
+    <a class="tool-card yellow tool-card-wide" href="tradeos.html">
+      <div class="tc-top">
+        <div class="tc-icon">📊</div>
+        <div class="tc-badge badge-yellow">BACKTESTER + OPTIMIZER</div>
+      </div>
+      <div class="tc-name">Backtester</div>
+      <div class="tc-file">tradeos.html</div>
+      <div class="tc-desc">Prueba la estrategia EMA Cross + RSI Filter sobre datos históricos de Binance. Muestra equity curve, log de trades y métricas completas. El optimizer corre cientos de combinaciones de parámetros y rankea las mejores configuraciones por profit factor.</div>
+      <div class="tc-features">
+        <span class="feat">EMA Cross + RSI</span>
+        <span class="feat">Equity curve</span>
+        <span class="feat">Win rate · Profit factor</span>
+        <span class="feat">Max drawdown</span>
+        <span class="feat">Optimizer automático</span>
+        <span class="feat">Log de trades</span>
+      </div>
+    </a>
+
+    <!-- Strategy Lab -->
+    <a class="tool-card purple" href="strategy-lab.html">
+      <div class="tc-top">
+        <div class="tc-icon">🧪</div>
+        <div class="tc-badge badge-purple">6 ESTRATEGIAS</div>
+      </div>
+      <div class="tc-name">Strategy Lab</div>
+      <div class="tc-file">strategy-lab.html</div>
+      <div class="tc-desc">Corre 6 estrategias (EMA Cross, VWAP Reversion, Bollinger Bounce, RSI Divergence, Volume Breakout, Supertrend) sobre datos reales y las rankea. Detecta el régimen del mercado y recomienda cuál usar.</div>
+      <div class="tc-features">
+        <span class="feat">6 estrategias</span>
+        <span class="feat">Ranking automático</span>
+        <span class="feat">Régimen trending/ranging</span>
+        <span class="feat">Recomendación semanal</span>
+      </div>
+    </a>
+
+  </div>
+</div>
+
+<footer>
+  <div class="footer-logo">Trade<span>OS</span></div>
+  <div class="footer-txt">Datos: Binance API · IA: Claude Sonnet · Sin API key en el frontend</div>
+</footer>
+
+</body>
+</html>

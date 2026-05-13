@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeOS — LIVE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lightweight-charts/4.1.3/lightweight-charts.standalone.production.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oxanium:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg:      #04050a;
+  --s1:      #07090f;
+  --s2:      #0a0d16;
+  --s3:      #0e1220;
+  --border:  #121828;
+  --border2: #1a2236;
+  --cyan:    #00d4ff;
+  --green:   #00f076;
+  --red:     #ff2952;
+  --orange:  #ff8c00;
+  --yellow:  #ffd600;
+  --purple:  #c084fc;
+  --liq:     #ff6b35;
+  --text:    #b8c8e8;
+  --muted:   #263050;
+  --font:    'Share Tech Mono', monospace;
+  --display: 'Oxanium', sans-serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:var(--font); font-size:12px; }
+
+/* ══ TOPBAR ══════════════════════════════════════ */
+.topbar {
+  height:44px;
+  background:var(--s1);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center;
+  padding:0 14px; gap:12px;
+  position:relative; z-index:100;
+}
+
+.logo {
+  font-family:var(--display);
+  font-weight:800; font-size:16px;
+  letter-spacing:3px; color:var(--cyan);
+  white-space:nowrap;
+}
+.logo sup { font-size:8px; color:var(--muted); letter-spacing:1px; vertical-align:super; }
+
+.divider { width:1px; height:20px; background:var(--border2); flex-shrink:0; }
+
+.live-pill {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(0,212,255,.08);
+  border:1px solid rgba(0,212,255,.2);
+  border-radius:20px; padding:3px 10px;
+  font-size:9px; color:var(--cyan); letter-spacing:2px;
+}
+.live-dot { width:6px; height:6px; border-radius:50%; background:var(--cyan); animation:pulse 1.4s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.7)} }
+
+select {
+  background:var(--bg); border:1px solid var(--border2);
+  color:var(--text); padding:5px 8px; border-radius:4px;
+  font-family:var(--font); font-size:11px; outline:none; cursor:pointer;
+}
+select:focus { border-color:var(--cyan); }
+
+.topbar-price {
+  font-family:var(--display); font-size:18px; font-weight:700;
+  color:var(--text); letter-spacing:1px;
+}
+.topbar-chg { font-size:10px; }
+.up { color:var(--green); } .dn { color:var(--red); }
+
+.topbar-right { margin-left:auto; display:flex; align-items:center; gap:8px; }
+
+.mode-btn {
+  background:transparent; border:1px solid var(--border2);
+  color:var(--muted); padding:5px 12px; border-radius:4px;
+  font-family:var(--display); font-size:11px; font-weight:600;
+  letter-spacing:1px; cursor:pointer; transition:all .2s;
+}
+.mode-btn:hover { border-color:var(--cyan); color:var(--cyan); }
+
+/* ══ MAIN GRID ═══════════════════════════════════ */
+.grid {
+  display:grid;
+  grid-template-columns: 52px 1fr 200px;
+  grid-template-rows: 1fr 100px 100px;
+  height:calc(100vh - 44px);
+  gap:0;
+}
+
+/* ══ VOLUME PROFILE (left col) ═══════════════════ */
+.vol-profile {
+  grid-row: 1 / 2;
+  grid-column: 1 / 2;
+  border-right:1px solid var(--border);
+  position:relative; overflow:hidden;
+  background:var(--s1);
+}
+.vp-title {
+  position:absolute; top:8px; left:50%;
+  transform:translateX(-50%) rotate(-90deg);
+  font-size:8px; color:var(--muted); letter-spacing:2px;
+  white-space:nowrap; text-transform:uppercase;
+  pointer-events:none; z-index:5;
+}
+#vp-canvas { width:100%; height:100%; display:block; }
+
+/* ══ MAIN CHART ══════════════════════════════════ */
+.chart-main {
+  grid-row: 1 / 2;
+  grid-column: 2 / 3;
+  position:relative; overflow:hidden;
+  border-right:1px solid var(--border);
+}
+#main-chart { width:100%; height:100%; }
+
+/* ══ RIGHT PANEL ═════════════════════════════════ */
+.right-panel {
+  grid-row: 1 / 4;
+  grid-column: 3 / 4;
+  background:var(--s1);
+  display:flex; flex-direction:column;
+  overflow-y:auto; overflow-x:hidden;
+}
+
+/* ══ BOTTOM LEFT — RSI ═══════════════════════════ */
+.chart-rsi {
+  grid-row: 2 / 3;
+  grid-column: 1 / 3;
+  border-top:1px solid var(--border);
+  border-right:1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+.sub-lbl {
+  position:absolute; top:5px; left:8px;
+  font-size:9px; color:var(--muted); letter-spacing:1.5px;
+  z-index:5; pointer-events:none;
+}
+#rsi-chart { width:100%; height:100%; }
+
+/* ══ BOTTOM LEFT — MACD ══════════════════════════ */
+.chart-macd {
+  grid-row: 3 / 4;
+  grid-column: 1 / 3;
+  border-top:1px solid var(--border);
+  border-right:1px solid var(--border);
+  position:relative; overflow:hidden;
+}
+#macd-chart { width:100%; height:100%; }
+
+/* ══ RIGHT PANEL CONTENTS ════════════════════════ */
+
+/* Signal box */
+.sig-box {
+  padding:14px 14px 12px;
+  border-bottom:1px solid var(--border);
+  text-align:center; flex-shrink:0;
+}
+.sig-label { font-size:8px; color:var(--muted); letter-spacing:2.5px; text-transform:uppercase; margin-bottom:8px; }
+.sig-main {
+  font-family:var(--display); font-size:26px; font-weight:800;
+  line-height:1; margin-bottom:4px; transition:color .3s;
+}
+.sig-main.buy { color:var(--green); }
+.sig-main.sell { color:var(--red); }
+.sig-main.wait { color:var(--yellow); }
+.sig-desc { font-size:9px; color:var(--muted); margin-bottom:10px; }
+.conf-bar-wrap { }
+.conf-head { display:flex; justify-content:space-between; font-size:8px; color:var(--muted); margin-bottom:3px; }
+.conf-track { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.conf-fill { height:100%; border-radius:2px; transition:width .5s, background .3s; }
+
+/* Indicators */
+.ind-block {
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.block-title { font-size:8px; color:var(--muted); letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.ind-row { display:flex; align-items:center; justify-content:space-between; padding:5px 0; border-bottom:1px solid var(--border); }
+.ind-row:last-child { border-bottom:none; }
+.ind-name { font-size:10px; font-weight:600; font-family:var(--display); }
+.ind-val { font-size:9px; color:var(--muted); }
+.itag { font-size:8px; font-weight:700; padding:2px 6px; border-radius:3px; letter-spacing:1px; text-align:center; min-width:44px; }
+.itag.buy { background:rgba(0,240,118,.12); color:var(--green); }
+.itag.sell { background:rgba(255,41,82,.12); color:var(--red); }
+.itag.neutral { background:rgba(255,214,0,.1); color:var(--yellow); }
+
+/* Votes */
+.vote-block { padding:10px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.vote-bar { display:flex; height:5px; border-radius:3px; overflow:hidden; margin-bottom:5px; }
+.vb-buy { background:var(--green); transition:width .4s; }
+.vb-neu { background:var(--yellow); transition:width .4s; }
+.vb-sell { background:var(--red); transition:width .4s; }
+.vote-nums { display:flex; justify-content:space-between; font-size:8px; }
+
+/* Liquidations */
+.liq-block { padding:10px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.liq-title-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+.liq-badge { font-size:8px; background:rgba(255,107,53,.12); color:var(--liq); padding:2px 6px; border-radius:3px; letter-spacing:1px; }
+#liq-canvas { width:100%; height:80px; display:block; border-radius:3px; background:var(--s2); }
+.liq-legend { display:flex; justify-content:space-between; margin-top:5px; font-size:8px; color:var(--muted); }
+
+/* VWAP info */
+.vwap-block { padding:10px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.vwap-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+.vwap-row:last-child { margin-bottom:0; }
+.vwap-key { font-size:9px; color:var(--muted); }
+.vwap-val { font-family:var(--display); font-size:11px; font-weight:600; }
+
+/* Timestamp */
+.upd-row { padding:8px 14px; font-size:8px; color:var(--muted); letter-spacing:1px; text-align:center; border-top:1px solid var(--border); margin-top:auto; }
+
+/* ══ LOADING ═════════════════════════════════════ */
+.overlay {
+  position:absolute; inset:0;
+  background:rgba(4,5,10,.9);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:10px; z-index:50;
+}
+.overlay.hide { display:none; }
+.spinner { width:30px; height:30px; border:2px solid var(--border2); border-top-color:var(--cyan); border-radius:50%; animation:spin .7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.spin-txt { font-size:8px; color:var(--muted); letter-spacing:2px; }
+
+::-webkit-scrollbar { width:3px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border2); border-radius:2px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">TRADE<span style="opacity:.3">OS</span> <sup>LIVE</sup></div>
+  <div class="divider"></div>
+  <div class="live-pill"><div class="live-dot"></div>EN VIVO</div>
+  <select id="g-pair" onchange="reload()">
+    <option value="BTCUSDT">BTC/USDT</option>
+    <option value="ETHUSDT">ETH/USDT</option>
+    <option value="SOLUSDT">SOL/USDT</option>
+    <option value="BNBUSDT">BNB/USDT</option>
+    <option value="XRPUSDT">XRP/USDT</option>
+    <option value="DOGEUSDT">DOGE/USDT</option>
+    <option value="AVAXUSDT">AVAX/USDT</option>
+  </select>
+  <select id="g-tf" onchange="reload()">
+    <option value="5m">5m</option>
+    <option value="15m" selected>15m</option>
+    <option value="1h">1h</option>
+    <option value="4h">4h</option>
+  </select>
+  <div class="divider"></div>
+  <div class="topbar-price" id="tb-price">—</div>
+  <div class="topbar-chg" id="tb-chg">—</div>
+  <div class="topbar-right">
+    <button class="mode-btn" onclick="window.open('tradeos.html','_blank')">⚗ LAB →</button>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="grid">
+
+  <!-- VOLUME PROFILE -->
+  <div class="vol-profile">
+    <div class="vp-title">VOL PROFILE</div>
+    <canvas id="vp-canvas"></canvas>
+  </div>
+
+  <!-- MAIN CHART -->
+  <div class="chart-main">
+    <div id="main-chart"></div>
+    <div class="overlay" id="main-spin">
+      <div class="spinner"></div>
+      <div class="spin-txt">CONECTANDO...</div>
+    </div>
+  </div>
+
+  <!-- RSI -->
+  <div class="chart-rsi">
+    <div class="sub-lbl">RSI (14)</div>
+    <div id="rsi-chart"></div>
+  </div>
+
+  <!-- MACD -->
+  <div class="chart-macd">
+    <div class="sub-lbl">MACD (12, 26, 9)</div>
+    <div id="macd-chart"></div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    <!-- SIGNAL -->
+    <div class="sig-box">
+      <div class="sig-label">Señal Actual</div>
+      <div class="sig-main wait" id="sig-main">— — —</div>
+      <div class="sig-desc" id="sig-desc">Cargando...</div>
+      <div class="conf-bar-wrap">
+        <div class="conf-head"><span>Confianza</span><span id="conf-pct">0%</span></div>
+        <div class="conf-track"><div class="conf-fill" id="conf-fill" style="width:0%;background:var(--yellow)"></div></div>
+      </div>
+    </div>
+
+    <!-- INDICATORS -->
+    <div class="ind-block">
+      <div class="block-title">Indicadores</div>
+      <div class="ind-row"><div><div class="ind-name">EMA 9/21</div><div class="ind-val" id="i-ema-v">—</div></div><div class="itag neutral" id="i-ema-s">—</div></div>
+      <div class="ind-row"><div><div class="ind-name">RSI 14</div><div class="ind-val" id="i-rsi-v">—</div></div><div class="itag neutral" id="i-rsi-s">—</div></div>
+      <div class="ind-row"><div><div class="ind-name">MACD</div><div class="ind-val" id="i-macd-v">—</div></div><div class="itag neutral" id="i-macd-s">—</div></div>
+      <div class="ind-row"><div><div class="ind-name">Bollinger</div><div class="ind-val" id="i-bb-v">—</div></div><div class="itag neutral" id="i-bb-s">—</div></div>
+      <div class="ind-row"><div><div class="ind-name">Volumen</div><div class="ind-val" id="i-vol-v">—</div></div><div class="itag neutral" id="i-vol-s">—</div></div>
+      <div class="ind-row"><div><div class="ind-name">VWAP</div><div class="ind-val" id="i-vwap-v">—</div></div><div class="itag neutral" id="i-vwap-s">—</div></div>
+    </div>
+
+    <!-- VOTE -->
+    <div class="vote-block">
+      <div class="block-title">Consenso</div>
+      <div class="vote-bar">
+        <div class="vb-buy" id="vb-b" style="width:0%"></div>
+        <div class="vb-neu" id="vb-n" style="width:100%"></div>
+        <div class="vb-sell" id="vb-s" style="width:0%"></div>
+      </div>
+      <div class="vote-nums">
+        <span style="color:var(--green)" id="vn-b">COMPRA 0</span>
+        <span style="color:var(--yellow)" id="vn-n">NEUTRO 6</span>
+        <span style="color:var(--red)" id="vn-s">VENDE 0</span>
+      </div>
+    </div>
+
+    <!-- VWAP LEVELS -->
+    <div class="vwap-block">
+      <div class="block-title">VWAP Niveles</div>
+      <div class="vwap-row"><span class="vwap-key">VWAP</span><span class="vwap-val" id="vwap-mid" style="color:var(--cyan)">—</span></div>
+      <div class="vwap-row"><span class="vwap-key">VWAP +1σ</span><span class="vwap-val" id="vwap-up1" style="color:var(--green)">—</span></div>
+      <div class="vwap-row"><span class="vwap-key">VWAP −1σ</span><span class="vwap-val" id="vwap-dn1" style="color:var(--red)">—</span></div>
+      <div class="vwap-row"><span class="vwap-key">Precio vs VWAP</span><span class="vwap-val" id="vwap-pos">—</span></div>
+    </div>
+
+    <!-- LIQUIDATION HEATMAP -->
+    <div class="liq-block">
+      <div class="liq-title-row">
+        <div class="block-title" style="margin-bottom:0">Zonas de Liquidación</div>
+        <div class="liq-badge">ESTIMADO</div>
+      </div>
+      <canvas id="liq-canvas"></canvas>
+      <div class="liq-legend">
+        <span style="color:var(--red)">■ Longs en riesgo</span>
+        <span style="color:var(--green)">■ Shorts en riesgo</span>
+      </div>
+      <div style="font-size:8px;color:var(--muted);margin-top:5px;line-height:1.5">
+        Basado en posiciones abiertas estimadas ±1–5% del precio actual
+      </div>
+    </div>
+
+    <!-- VOLUME PROFILE STATS -->
+    <div class="ind-block">
+      <div class="block-title">Volume Profile</div>
+      <div class="ind-row"><div><div class="ind-name">POC</div><div class="ind-val">Precio más operado</div></div><span class="vwap-val" id="vp-poc" style="color:var(--orange)">—</span></div>
+      <div class="ind-row"><div><div class="ind-name">VAH</div><div class="ind-val">Value Area High</div></div><span class="vwap-val" id="vp-vah" style="color:var(--green)">—</span></div>
+      <div class="ind-row"><div><div class="ind-name">VAL</div><div class="ind-val">Value Area Low</div></div><span class="vwap-val" id="vp-val" style="color:var(--red)">—</span></div>
+    </div>
+
+    <div class="upd-row" id="upd-row">—</div>
+  </div>
+</div>
+
+<script>
+// ─── UTILS ───────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const pair = () => $('g-pair').value;
+const tf   = () => $('g-tf').value;
+
+const fmtP = n => {
+  if (!n && n !== 0) return '—';
+  return n < 1 ? n.toFixed(5) : n < 100 ? n.toFixed(3) : n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+};
+
+// ─── INDICATORS ─────────────────────────────────────────
+function calcEMA(data, p) {
+  const k = 2/(p+1), r = new Array(data.length).fill(null);
+  let s=0; for(let i=0;i<p;i++) s+=data[i]; r[p-1]=s/p;
+  for(let i=p;i<data.length;i++) r[i]=data[i]*k+r[i-1]*(1-k);
+  return r;
+}
+
+function calcRSI(cl, p=14) {
+  const r=new Array(cl.length).fill(null);
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=cl[i]-cl[i-1];if(d>0)g+=d;else l-=d;}
+  let ag=g/p,al=l/p;
+  r[p]=100-100/(1+ag/(al||.0001));
+  for(let i=p+1;i<cl.length;i++){
+    const d=cl[i]-cl[i-1];
+    ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;
+    r[i]=100-100/(1+ag/(al||.0001));
+  }
+  return r;
+}
+
+function calcMACD(cl,fast=12,slow=26,sig=9){
+  const ef=calcEMA(cl,fast),es=calcEMA(cl,slow),diff=slow-fast;
+  const ml=ef.slice(diff).map((v,i)=>v-es[i]);
+  const sl=calcEMA(ml,sig);
+  const hist=ml.slice(sig-1).map((v,i)=>v-sl[i]);
+  return{ml,sl,hist,offset:slow-1,sigOff:slow+sig-2};
+}
+
+function calcBollinger(cl,p=20,mult=2){
+  const r=[];
+  for(let i=p-1;i<cl.length;i++){
+    const s=cl.slice(i-p+1,i+1),m=s.reduce((a,b)=>a+b,0)/p;
+    const std=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/p);
+    r.push({upper:m+mult*std,mid:m,lower:m-mult*std});
+  }
+  return r;
+}
+
+function calcVWAP(candles){
+  // Session VWAP (all candles in dataset)
+  let cumTV=0,cumV=0;
+  const vwapArr=[];
+  const dev2=[];
+  candles.forEach(c=>{
+    const tp=(c.high+c.low+c.close)/3;
+    cumTV+=tp*c.volume; cumV+=c.volume;
+    vwapArr.push(cumV>0?cumTV/cumV:c.close);
+  });
+  // Std dev bands
+  let cumVar=0;
+  candles.forEach((c,i)=>{
+    const tp=(c.high+c.low+c.close)/3;
+    cumVar+=c.volume*(tp-vwapArr[i])**2;
+    const variance=cumVar/(cumV||1);
+    dev2.push(Math.sqrt(variance));
+  });
+  return{vwap:vwapArr,dev:dev2};
+}
+
+// ─── VOLUME PROFILE ──────────────────────────────────────
+function buildVolumeProfile(candles, bins=40){
+  const highs=candles.map(c=>c.high),lows=candles.map(c=>c.low);
+  const maxP=Math.max(...highs),minP=Math.min(...lows);
+  const step=(maxP-minP)/bins;
+  const profile=new Array(bins).fill(0);
+  candles.forEach(c=>{
+    const vol=c.volume;
+    const lo=Math.max(Math.floor((c.low-minP)/step),0);
+    const hi=Math.min(Math.ceil((c.high-minP)/step),bins-1);
+    for(let b=lo;b<=hi;b++) profile[b]+=vol/(hi-lo+1);
+  });
+  const maxVol=Math.max(...profile);
+  const poc=profile.indexOf(maxVol);
+  // Value area: 70% of total volume
+  const totalVol=profile.reduce((a,b)=>a+b,0);
+  let cumVol=profile[poc],vahIdx=poc,valIdx=poc;
+  while(cumVol<totalVol*0.7){
+    const up=vahIdx<bins-1?profile[vahIdx+1]:0;
+    const dn=valIdx>0?profile[valIdx-1]:0;
+    if(up>=dn&&vahIdx<bins-1){vahIdx++;cumVol+=profile[vahIdx];}
+    else if(valIdx>0){valIdx--;cumVol+=profile[valIdx];}
+    else break;
+  }
+  return{profile,maxVol,poc,vahIdx,valIdx,minP,maxP,step,bins};
+}
+
+function drawVolumeProfile(vp, chartPriceMin, chartPriceMax){
+  const canvas=$('vp-canvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  const{profile,maxVol,poc,vahIdx,valIdx,minP,maxP,step,bins}=vp;
+  const priceRange=chartPriceMax-chartPriceMin;
+  if(priceRange<=0)return;
+
+  for(let b=0;b<bins;b++){
+    const bPrice=minP+b*step;
+    const bPriceTop=bPrice+step;
+    if(bPriceTop<chartPriceMin||bPrice>chartPriceMax) continue;
+
+    const y1=H-(bPriceTop-chartPriceMin)/priceRange*H;
+    const y2=H-(bPrice-chartPriceMin)/priceRange*H;
+    const barH=Math.max(y2-y1,1);
+    const barW=(profile[b]/maxVol)*(W-4);
+
+    let color='rgba(0,212,255,0.25)';
+    if(b===poc) color='rgba(255,140,0,0.8)';
+    else if(b>=valIdx&&b<=vahIdx) color='rgba(0,212,255,0.45)';
+
+    ctx.fillStyle=color;
+    ctx.fillRect(0,y1,barW,barH);
+  }
+
+  // POC line
+  const pocPrice=minP+poc*step+step/2;
+  if(pocPrice>=chartPriceMin&&pocPrice<=chartPriceMax){
+    const pocY=H-(pocPrice-chartPriceMin)/priceRange*H;
+    ctx.strokeStyle='rgba(255,140,0,0.6)';
+    ctx.lineWidth=1; ctx.setLineDash([2,2]);
+    ctx.beginPath(); ctx.moveTo(0,pocY); ctx.lineTo(W,pocY); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+// ─── LIQUIDATION HEATMAP ────────────────────────────────
+function drawLiquidationMap(price, candles){
+  const canvas=$('liq-canvas');
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  // Estimate liquidation zones based on price levels
+  // Longs get liquidated below price, shorts above
+  // Using recent swing highs/lows to estimate leverage clusters
+  const levels=[];
+  const leverages=[2,3,5,10,20,50];
+  leverages.forEach(lev=>{
+    const longLiq=price*(1-1/lev);   // long liquidated here
+    const shortLiq=price*(1+1/lev);  // short liquidated here
+    const size=Math.log(lev)/Math.log(50); // bigger lev = more size
+    levels.push({price:longLiq,type:'long',size,lev});
+    levels.push({price:shortLiq,type:'short',size,lev});
+  });
+
+  // Price range for display: ±8%
+  const rangeMin=price*0.92, rangeMax=price*1.08;
+  const priceRange=rangeMax-rangeMin;
+
+  // Background
+  ctx.fillStyle='rgba(10,13,22,0.8)';
+  ctx.fillRect(0,0,W,H);
+
+  // Current price line
+  const priceY=H-(price-rangeMin)/priceRange*H;
+  ctx.strokeStyle='rgba(184,200,232,0.4)';
+  ctx.lineWidth=1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(0,priceY); ctx.lineTo(W,priceY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw liquidation zones as gradient bars
+  levels.forEach(l=>{
+    if(l.price<rangeMin||l.price>rangeMax) return;
+    const y=H-(l.price-rangeMin)/priceRange*H;
+    const barH=Math.max(H*0.015,2);
+    const alpha=0.15+l.size*0.65;
+    const barW=l.size*W;
+    const x=l.type==='long'?0:W-barW;
+    const color=l.type==='long'
+      ?`rgba(255,41,82,${alpha})`
+      :`rgba(0,240,118,${alpha})`;
+
+    const grad=ctx.createLinearGradient(x,0,x+barW,0);
+    grad.addColorStop(0,color);
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=grad;
+    ctx.fillRect(x,y-barH/2,barW,barH);
+
+    // Label for major ones (lev 5, 10, 20)
+    if(l.lev>=10){
+      ctx.fillStyle=l.type==='long'?'rgba(255,41,82,0.7)':'rgba(0,240,118,0.7)';
+      ctx.font='7px Share Tech Mono';
+      const label=`${l.lev}x`;
+      ctx.fillText(label,l.type==='long'?2:W-14,y+3);
+    }
+  });
+
+  // Price label
+  ctx.fillStyle='rgba(184,200,232,0.6)';
+  ctx.font='8px Share Tech Mono';
+  ctx.fillText(fmtP(price),W/2-15,priceY-3);
+}
+
+// ─── CHARTS INIT ────────────────────────────────────────
+const chartOpts={
+  layout:{background:{color:'#04050a'},textColor:'#263050'},
+  grid:{vertLines:{color:'#090c14'},horzLines:{color:'#090c14'}},
+  rightPriceScale:{borderColor:'#121828'},
+  timeScale:{borderColor:'#121828',timeVisible:true,secondsVisible:false},
+  crosshair:{mode:1}
+};
+
+let mainChart,candleSeries,ema9s,ema21s,bbUs,bbLs,bbMs,vwapS,vwapU1s,vwapD1s;
+let rsiChart,rsiSeries,rsiOB,rsiOS;
+let macdChart,macdLS,macdSS,macdHS;
+
+function initCharts(){
+  const me=$('main-chart');
+  mainChart=LightweightCharts.createChart(me,{...chartOpts,height:me.parentElement.offsetHeight});
+  candleSeries=mainChart.addCandlestickSeries({upColor:'#00f076',downColor:'#ff2952',borderUpColor:'#00f076',borderDownColor:'#ff2952',wickUpColor:'#00f076',wickDownColor:'#ff2952'});
+  ema9s=mainChart.addLineSeries({color:'#ffd600',lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+  ema21s=mainChart.addLineSeries({color:'#c084fc',lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+  bbUs=mainChart.addLineSeries({color:'rgba(26,34,54,0.9)',lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+  bbLs=mainChart.addLineSeries({color:'rgba(26,34,54,0.9)',lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+  bbMs=mainChart.addLineSeries({color:'rgba(30,42,70,0.7)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+  vwapS=mainChart.addLineSeries({color:'#00d4ff',lineWidth:2,lineStyle:0,priceLineVisible:false,lastValueVisible:true,title:'VWAP'});
+  vwapU1s=mainChart.addLineSeries({color:'rgba(0,212,255,0.3)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+  vwapD1s=mainChart.addLineSeries({color:'rgba(0,212,255,0.3)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+
+  const re=$('rsi-chart');
+  rsiChart=LightweightCharts.createChart(re,{...chartOpts,height:re.parentElement.offsetHeight});
+  rsiSeries=rsiChart.addLineSeries({color:'#00d4ff',lineWidth:2,priceLineVisible:false,lastValueVisible:true});
+  rsiOB=rsiChart.addLineSeries({color:'rgba(255,41,82,.35)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+  rsiOS=rsiChart.addLineSeries({color:'rgba(0,240,118,.35)',lineWidth:1,lineStyle:2,priceLineVisible:false,lastValueVisible:false});
+
+  const me2=$('macd-chart');
+  macdChart=LightweightCharts.createChart(me2,{...chartOpts,height:me2.parentElement.offsetHeight});
+  macdLS=macdChart.addLineSeries({color:'#00f076',lineWidth:2,priceLineVisible:false,lastValueVisible:false});
+  macdSS=macdChart.addLineSeries({color:'#ff2952',lineWidth:1,priceLineVisible:false,lastValueVisible:false});
+  macdHS=macdChart.addHistogramSeries({priceLineVisible:false,lastValueVisible:false});
+
+  mainChart.timeScale().subscribeVisibleLogicalRangeChange(r=>{
+    if(r){rsiChart.timeScale().setVisibleLogicalRange(r);macdChart.timeScale().setVisibleLogicalRange(r);}
+  });
+}
+
+// ─── ANALYZE + UPDATE UI ────────────────────────────────
+function setInd(vid,sid,val,sig){
+  $(vid).textContent=val;
+  const el=$(sid); el.className='itag '+sig;
+  el.textContent=sig==='buy'?'COMPRA':sig==='sell'?'VENDE':'NEUTRO';
+}
+
+function analyze(candles){
+  const cl=candles.map(c=>c.close),vols=candles.map(c=>c.volume);
+  const n=cl.length;
+
+  const e9=calcEMA(cl,9),e21=calcEMA(cl,21);
+  const rs=calcRSI(cl);
+  const md=calcMACD(cl);
+  const bb=calcBollinger(cl);
+  const vw=calcVWAP(candles);
+
+  const e9l=e9[n-1],e9p=e9[n-2],e21l=e21[n-1],e21p=e21[n-2];
+  const rsiL=rs[n-1];
+  const macdL=md.ml[md.ml.length-1],sigL=md.sl[md.sl.length-1];
+  const histL=md.hist[md.hist.length-1],histP=md.hist[md.hist.length-2];
+  const bbL=bb[bb.length-1];
+  const price=cl[n-1],prevP=cl[n-2];
+  const vwapL=vw.vwap[n-1],devL=vw.dev[n-1];
+  const avgVol=vols.slice(-20).reduce((a,b)=>a+b,0)/20,lastVol=vols[n-1];
+
+  // Signals
+  const emaSig=e9l>e21l?'buy':'sell';
+  const rsiSig=rsiL<35?'buy':rsiL>65?'sell':'neutral';
+  const macdSig=macdL>sigL&&histL>histP?'buy':macdL<sigL&&histL<histP?'sell':'neutral';
+  const bbSig=price<bbL.lower?'buy':price>bbL.upper?'sell':'neutral';
+  const volSig=lastVol>avgVol*1.3?(price>prevP?'buy':'sell'):'neutral';
+  const vwapSig=price>vwapL+devL?'sell':price<vwapL-devL?'buy':price>vwapL?'buy':'sell';
+
+  const sigs=[emaSig,rsiSig,macdSig,bbSig,volSig,vwapSig];
+  const buys=sigs.filter(s=>s==='buy').length;
+  const sells=sigs.filter(s=>s==='sell').length;
+  const neutrals=sigs.filter(s=>s==='neutral').length;
+
+  let overall,conf;
+  if(buys>=4){overall='buy';conf=buys/6;}
+  else if(sells>=4){overall='sell';conf=sells/6;}
+  else if(buys>=3){overall='buy';conf=0.5;}
+  else if(sells>=3){overall='sell';conf=0.5;}
+  else{overall='wait';conf=0.25;}
+
+  // Topbar
+  const pct=(price-prevP)/prevP*100;
+  $('tb-price').textContent=fmtP(price);
+  $('tb-chg').textContent=(pct>=0?'+':'')+pct.toFixed(2)+'%';
+  $('tb-chg').className='topbar-chg '+(pct>=0?'up':'dn');
+
+  // Signal
+  const labels={buy:'📈 COMPRAR',sell:'📉 VENDER',wait:'⏸ ESPERAR'};
+  const descs={buy:'Señal alcista confirmada',sell:'Señal bajista confirmada',wait:'Sin señal clara aún'};
+  const confC={buy:'var(--green)',sell:'var(--red)',wait:'var(--yellow)'};
+  $('sig-main').textContent=labels[overall];
+  $('sig-main').className='sig-main '+overall;
+  $('sig-desc').textContent=descs[overall];
+  $('conf-pct').textContent=Math.round(conf*100)+'%';
+  $('conf-fill').style.width=(conf*100)+'%';
+  $('conf-fill').style.background=confC[overall];
+
+  // Indicators
+  setInd('i-ema-v','i-ema-s',`${e9l.toFixed(2)} / ${e21l.toFixed(2)}`,emaSig);
+  setInd('i-rsi-v','i-rsi-s',rsiL.toFixed(1),rsiSig);
+  setInd('i-macd-v','i-macd-s',`${macdL.toFixed(2)}/${sigL.toFixed(2)}`,macdSig);
+  setInd('i-bb-v','i-bb-s',`${bbL.lower.toFixed(2)}–${bbL.upper.toFixed(2)}`,bbSig);
+  setInd('i-vol-v','i-vol-s',(lastVol/avgVol*100).toFixed(0)+'% avg',volSig);
+  setInd('i-vwap-v','i-vwap-s',fmtP(vwapL),vwapSig);
+
+  // Vote bar
+  $('vb-b').style.width=(buys/6*100)+'%';
+  $('vb-n').style.width=(neutrals/6*100)+'%';
+  $('vb-s').style.width=(sells/6*100)+'%';
+  $('vn-b').textContent=`COMPRA ${buys}`;
+  $('vn-n').textContent=`NEUTRO ${neutrals}`;
+  $('vn-s').textContent=`VENDE ${sells}`;
+
+  // VWAP levels
+  $('vwap-mid').textContent=fmtP(vwapL);
+  $('vwap-up1').textContent=fmtP(vwapL+devL);
+  $('vwap-dn1').textContent=fmtP(vwapL-devL);
+  const vwapPos=price>vwapL?`+${((price-vwapL)/vwapL*100).toFixed(2)}% ↑`:`${((price-vwapL)/vwapL*100).toFixed(2)}% ↓`;
+  $('vwap-pos').textContent=vwapPos;
+  $('vwap-pos').style.color=price>vwapL?'var(--green)':'var(--red)';
+
+  $('upd-row').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES');
+
+  return{e9,e21,rs,md,bb,vw};
+}
+
+// ─── LOAD DATA ──────────────────────────────────────────
+async function reload(){
+  $('main-spin').classList.remove('hide');
+  try{
+    const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=${pair()}&interval=${tf()}&limit=200`);
+    const raw=await res.json();
+    const candles=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+    const cl=candles.map(c=>c.close);
+    const n=candles.length;
+
+    // Candles
+    candleSeries.setData(candles);
+
+    const ind=analyze(candles);
+
+    // EMA
+    ema9s.setData(candles.map((c,i)=>ind.e9[i]?{time:c.time,value:ind.e9[i]}:null).filter(Boolean));
+    ema21s.setData(candles.map((c,i)=>ind.e21[i]?{time:c.time,value:ind.e21[i]}:null).filter(Boolean));
+
+    // Bollinger
+    const bb=calcBollinger(cl);
+    bbUs.setData(bb.map((v,i)=>({time:candles[i+19].time,value:v.upper})));
+    bbLs.setData(bb.map((v,i)=>({time:candles[i+19].time,value:v.lower})));
+    bbMs.setData(bb.map((v,i)=>({time:candles[i+19].time,value:v.mid})));
+
+    // VWAP
+    const vw=ind.vw;
+    vwapS.setData(candles.map((c,i)=>({time:c.time,value:vw.vwap[i]})));
+    vwapU1s.setData(candles.map((c,i)=>({time:c.time,value:vw.vwap[i]+vw.dev[i]})));
+    vwapD1s.setData(candles.map((c,i)=>({time:c.time,value:vw.vwap[i]-vw.dev[i]})));
+
+    // RSI
+    const rs=ind.rs;
+    rsiSeries.setData(candles.map((c,i)=>rs[i]?{time:c.time,value:rs[i]}:null).filter(Boolean));
+    const ts=candles.map(c=>c.time);
+    rsiOB.setData(ts.map(t=>({time:t,value:70})));
+    rsiOS.setData(ts.map(t=>({time:t,value:30})));
+
+    // MACD
+    const md=ind.md;
+    macdLS.setData(md.ml.map((v,i)=>({time:candles[i+md.offset].time,value:v})));
+    macdSS.setData(md.sl.map((v,i)=>({time:candles[i+md.sigOff].time,value:v})));
+    macdHS.setData(md.hist.map((v,i)=>({time:candles[i+md.sigOff].time,value:v,color:v>=0?'rgba(0,240,118,.5)':'rgba(255,41,82,.5)'})));
+
+    mainChart.timeScale().fitContent();
+    rsiChart.timeScale().fitContent();
+    macdChart.timeScale().fitContent();
+
+    // Volume Profile
+    const vp=buildVolumeProfile(candles);
+    const logRange=mainChart.timeScale().getVisibleRange();
+    const allPrices=candles.flatMap(c=>[c.high,c.low]);
+    const pMin=Math.min(...allPrices)*0.999,pMax=Math.max(...allPrices)*1.001;
+    drawVolumeProfile(vp,pMin,pMax);
+
+    // VP stats
+    const pocP=vp.minP+vp.poc*vp.step+vp.step/2;
+    const vahP=vp.minP+vp.vahIdx*vp.step+vp.step/2;
+    const valP=vp.minP+vp.valIdx*vp.step+vp.step/2;
+    $('vp-poc').textContent=fmtP(pocP);
+    $('vp-vah').textContent=fmtP(vahP);
+    $('vp-val').textContent=fmtP(valP);
+
+    // Liquidation heatmap
+    drawLiquidationMap(cl[n-1],candles);
+
+  }catch(e){console.error(e);}
+  $('main-spin').classList.add('hide');
+}
+
+// ─── RESIZE ─────────────────────────────────────────────
+window.addEventListener('resize',()=>{
+  const me=$('main-chart');
+  if(mainChart) mainChart.resize(me.offsetWidth,me.parentElement.offsetHeight);
+  const re=$('rsi-chart');
+  if(rsiChart) rsiChart.resize(re.offsetWidth,re.parentElement.offsetHeight);
+  const mae=$('macd-chart');
+  if(macdChart) macdChart.resize(mae.offsetWidth,mae.parentElement.offsetHeight);
+});
+
+// ─── INIT ────────────────────────────────────────────────
+initCharts();
+reload();
+setInterval(reload, 30000);
+</script>
+</body>
+</html>

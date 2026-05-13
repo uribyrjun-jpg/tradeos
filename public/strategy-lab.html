@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeOS — Strategy Lab</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Barlow+Condensed:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --bg:     #03040a;
+  --s1:     #06080f;
+  --s2:     #090c16;
+  --s3:     #0d1120;
+  --border: #111828;
+  --border2:#18233a;
+  --cyan:   #00cfff;
+  --green:  #00e87a;
+  --red:    #ff2d55;
+  --orange: #ff8800;
+  --yellow: #ffd000;
+  --purple: #a855f7;
+  --blue:   #3b82f6;
+  --pink:   #ec4899;
+  --text:   #b0c4e0;
+  --muted:  #243050;
+  --font:   'Fira Code', monospace;
+  --display:'Barlow Condensed', sans-serif;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font);font-size:12px;}
+
+/* ═══ TOPBAR ═══════════════════════════════ */
+.topbar{
+  height:48px;background:var(--s1);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 20px;gap:14px;
+  position:sticky;top:0;z-index:200;
+}
+.logo{font-family:var(--display);font-size:22px;font-weight:800;letter-spacing:3px;color:var(--cyan);white-space:nowrap;}
+.logo em{color:var(--text);opacity:.3;font-style:normal;}
+.divider{width:1px;height:22px;background:var(--border2);flex-shrink:0;}
+
+select{background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:5px 9px;border-radius:4px;font-family:var(--font);font-size:11px;outline:none;cursor:pointer;}
+select:focus{border-color:var(--cyan);}
+
+.run-btn{
+  background:linear-gradient(135deg,var(--cyan),#0070ff);
+  color:#000;border:none;padding:7px 22px;border-radius:4px;
+  font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:2px;
+  cursor:pointer;transition:opacity .2s;white-space:nowrap;
+}
+.run-btn:hover{opacity:.85;}
+.run-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+.nav-btn{
+  background:transparent;border:1px solid var(--border2);color:var(--muted);
+  padding:5px 12px;border-radius:4px;font-family:var(--display);font-size:13px;
+  font-weight:600;letter-spacing:1px;cursor:pointer;transition:all .2s;
+}
+.nav-btn:hover{border-color:var(--cyan);color:var(--cyan);}
+
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+
+/* ═══ LAYOUT ════════════════════════════════ */
+.layout{
+  display:grid;
+  grid-template-columns:260px 1fr;
+  height:calc(100vh - 48px);
+  overflow:hidden;
+}
+
+/* ═══ SIDEBAR ═══════════════════════════════ */
+.sidebar{
+  background:var(--s1);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+}
+
+.strat-list{padding:12px;}
+.strat-title{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;padding:0 4px 8px;border-bottom:1px solid var(--border);margin-bottom:10px;}
+
+.strat-card{
+  border:1px solid var(--border);border-radius:6px;margin-bottom:8px;
+  overflow:hidden;transition:border-color .2s;cursor:pointer;
+}
+.strat-card:hover{border-color:var(--border2);}
+.strat-card.active{border-color:var(--cyan);}
+
+.strat-header{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;background:var(--s2);
+  border-bottom:1px solid var(--border);
+}
+.strat-icon{font-size:16px;}
+.strat-name{font-family:var(--display);font-size:14px;font-weight:700;letter-spacing:1px;flex:1;}
+.strat-toggle{
+  width:28px;height:15px;border-radius:8px;background:var(--border2);
+  position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.strat-toggle.on{background:var(--cyan);}
+.strat-toggle::after{
+  content:'';position:absolute;top:2px;left:2px;
+  width:11px;height:11px;border-radius:50%;background:#000;
+  transition:left .2s;
+}
+.strat-toggle.on::after{left:15px;}
+
+.strat-body{padding:10px 12px;}
+.strat-desc{font-size:10px;color:var(--muted);line-height:1.6;margin-bottom:8px;}
+
+.param-mini{display:flex;flex-direction:column;gap:5px;}
+.pm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.pm-lbl{font-size:9px;color:var(--muted);letter-spacing:1px;white-space:nowrap;}
+.pm-val{font-size:9px;color:var(--cyan);min-width:24px;text-align:right;}
+input[type=range]{flex:1;accent-color:var(--cyan);cursor:pointer;height:3px;}
+
+/* ═══ MAIN ══════════════════════════════════ */
+.main{display:flex;flex-direction:column;overflow:hidden;}
+
+/* Progress */
+.prog-bar{
+  padding:10px 20px;background:var(--s1);border-bottom:1px solid var(--border);
+  display:none;flex-shrink:0;
+}
+.prog-bar.vis{display:block;}
+.prog-info{display:flex;justify-content:space-between;margin-bottom:5px;font-size:9px;color:var(--muted);letter-spacing:1px;}
+.prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));width:0%;transition:width .08s;}
+
+/* Summary cards */
+.summary-row{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:0;
+  border-bottom:1px solid var(--border);flex-shrink:0;
+  background:var(--s1);
+}
+.sum-card{
+  padding:12px 16px;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;gap:3px;
+}
+.sum-card:last-child{border-right:none;}
+.sum-lbl{font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.sum-val{font-family:var(--display);font-size:20px;font-weight:700;color:var(--text);}
+.sum-val.pos{color:var(--green);}.sum-val.neg{color:var(--red);}.sum-val.acc{color:var(--cyan);}.sum-val.warn{color:var(--yellow);}
+
+/* Strategy results */
+.results-area{flex:1;overflow-y:auto;min-height:0;padding:16px 20px;display:flex;flex-direction:column;gap:12px;}
+
+.strat-result{
+  border:1px solid var(--border);border-radius:8px;overflow:hidden;
+  transition:border-color .2s;
+}
+.strat-result:hover{border-color:var(--border2);}
+.strat-result.winner{border-color:var(--green);box-shadow:0 0 20px rgba(0,232,122,.06);}
+.strat-result.second{border-color:var(--cyan);}
+.strat-result.third{border-color:var(--yellow);}
+.strat-result.poor{opacity:.6;}
+
+.sr-header{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;background:var(--s2);
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+}
+.sr-rank{font-family:var(--display);font-size:22px;font-weight:800;color:var(--muted);width:32px;flex-shrink:0;}
+.sr-rank.r1{color:gold;}.sr-rank.r2{color:silver;}.sr-rank.r3{color:#cd7f32;}
+.sr-icon{font-size:20px;}
+.sr-name{font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:1px;flex:1;}
+.sr-verdict{
+  font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:2px;
+  padding:4px 12px;border-radius:4px;
+}
+.sr-verdict.use{background:rgba(0,232,122,.15);color:var(--green);}
+.sr-verdict.maybe{background:rgba(0,207,255,.12);color:var(--cyan);}
+.sr-verdict.avoid{background:rgba(255,45,85,.12);color:var(--red);}
+.sr-verdict.neutral{background:rgba(255,208,0,.1);color:var(--yellow);}
+
+.sr-metrics{
+  display:grid;grid-template-columns:repeat(6,1fr);
+  border-bottom:1px solid var(--border);
+}
+.sr-met{
+  padding:10px 14px;border-right:1px solid var(--border);
+  display:flex;flex-direction:column;gap:2px;
+}
+.sr-met:last-child{border-right:none;}
+.sr-met-lbl{font-size:8px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.sr-met-val{font-family:var(--display);font-size:16px;font-weight:700;}
+
+.sr-body{padding:12px 16px;display:none;}
+.sr-body.open{display:block;}
+
+.trade-mini-head{
+  display:grid;grid-template-columns:36px 80px 70px 70px 70px 70px 70px 1fr;
+  padding:5px 0;font-size:9px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;
+  border-bottom:1px solid var(--border);margin-bottom:4px;
+}
+.trade-mini-row{
+  display:grid;grid-template-columns:36px 80px 70px 70px 70px 70px 70px 1fr;
+  padding:5px 0;font-size:10px;border-bottom:1px solid #0a0c15;
+  align-items:center;
+}
+.trade-mini-row.w{border-left:2px solid var(--green);}
+.trade-mini-row.l{border-left:2px solid var(--red);}
+
+.eq-wrap{height:80px;margin-top:10px;position:relative;overflow:hidden;border-radius:4px;background:var(--s3);}
+.eq-canvas{width:100%;height:100%;}
+
+.tag{font-size:8px;padding:2px 5px;border-radius:3px;font-weight:700;letter-spacing:1px;display:inline-block;}
+.tag.long{background:rgba(0,232,122,.12);color:var(--green);}
+.tag.short{background:rgba(255,45,85,.12);color:var(--red);}
+.tag.tp{background:rgba(0,232,122,.12);color:var(--green);}
+.tag.sl{background:rgba(255,45,85,.12);color:var(--red);}
+
+/* Regime badge */
+.regime-box{
+  padding:10px 20px;background:var(--s1);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;flex-shrink:0;flex-wrap:wrap;
+}
+.regime-lbl{font-size:9px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.regime-badge{
+  font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:2px;
+  padding:4px 14px;border-radius:4px;
+}
+.regime-trending{background:rgba(0,232,122,.15);color:var(--green);}
+.regime-ranging{background:rgba(255,208,0,.12);color:var(--yellow);}
+.regime-volatile{background:rgba(255,45,85,.12);color:var(--red);}
+.regime-info{font-size:10px;color:var(--muted);}
+
+/* Empty */
+.empty{padding:60px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:2px;line-height:2.5;}
+
+/* Spinner */
+.spin-ov{position:fixed;inset:0;background:rgba(3,4,10,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:999;}
+.spin-ov.hide{display:none;}
+.spinner{width:36px;height:36px;border:2px solid var(--border2);border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spin-txt{font-size:9px;color:var(--muted);letter-spacing:2px;}
+.spin-strat{font-family:var(--display);font-size:14px;color:var(--cyan);letter-spacing:2px;margin-top:4px;}
+
+::-webkit-scrollbar{width:3px;height:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr;}
+  .sidebar{display:none;}
+  .summary-row{grid-template-columns:repeat(3,1fr);}
+  .sr-metrics{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div class="spin-ov hide" id="spin-ov">
+  <div class="spinner"></div>
+  <div class="spin-txt">ANALIZANDO ESTRATEGIAS...</div>
+  <div class="spin-strat" id="spin-strat"></div>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="logo">TRADE<em>OS</em></div>
+  <span style="font-family:var(--display);font-size:13px;color:var(--muted);letter-spacing:2px;">STRATEGY LAB</span>
+  <div class="divider"></div>
+  <select id="g-pair">
+    <option value="BTCUSDT">BTC/USDT</option>
+    <option value="ETHUSDT">ETH/USDT</option>
+    <option value="SOLUSDT">SOL/USDT</option>
+    <option value="BNBUSDT">BNB/USDT</option>
+    <option value="XRPUSDT">XRP/USDT</option>
+    <option value="DOGEUSDT">DOGE/USDT</option>
+    <option value="AVAXUSDT">AVAX/USDT</option>
+  </select>
+  <select id="g-tf">
+    <option value="5m">5m</option>
+    <option value="15m" selected>15m</option>
+    <option value="1h">1h</option>
+    <option value="4h">4h</option>
+  </select>
+  <select id="g-limit">
+    <option value="300">300 velas</option>
+    <option value="500" selected>500 velas</option>
+    <option value="1000">1000 velas</option>
+  </select>
+  <button class="run-btn" id="run-btn" onclick="runAll()">▶ ANALIZAR TODO</button>
+  <div class="topbar-right">
+    <button class="nav-btn" onclick="window.open('tradeos.html','_blank')">⚗ LAB</button>
+    <button class="nav-btn" onclick="window.open('tradeos-live.html','_blank')">📡 LIVE</button>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR: strategies config -->
+  <div class="sidebar">
+    <div class="strat-list">
+      <div class="strat-title">Estrategias activas</div>
+
+      <!-- 1. EMA Cross -->
+      <div class="strat-card active" id="sc-0">
+        <div class="strat-header">
+          <div class="strat-icon">📈</div>
+          <div class="strat-name" style="color:var(--green)">EMA CROSS</div>
+          <div class="strat-toggle on" id="st-0" onclick="toggleStrat(0)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">EMA rápida cruza EMA lenta + RSI confirma momentum. Funciona en tendencia.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">EMA Fast</span><input type="range" id="s0-ef" min="5" max="15" value="9" oninput="upd('s0-ef-v',this.value)"><span class="pm-val" id="s0-ef-v">9</span></div>
+            <div class="pm-row"><span class="pm-lbl">EMA Slow</span><input type="range" id="s0-es" min="15" max="35" value="21" oninput="upd('s0-es-v',this.value)"><span class="pm-val" id="s0-es-v">21</span></div>
+            <div class="pm-row"><span class="pm-lbl">RSI Min</span><input type="range" id="s0-rm" min="30" max="55" value="40" oninput="upd('s0-rm-v',this.value)"><span class="pm-val" id="s0-rm-v">40</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s0-sl" min="0.5" max="4" step="0.5" value="1.5" oninput="upd('s0-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s0-sl-v">1.5</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s0-rr" min="1" max="4" step="0.5" value="2" oninput="upd('s0-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s0-rr-v">2.0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. VWAP Reversion -->
+      <div class="strat-card active" id="sc-1">
+        <div class="strat-header">
+          <div class="strat-icon">🔵</div>
+          <div class="strat-name" style="color:var(--cyan)">VWAP REVERSION</div>
+          <div class="strat-toggle on" id="st-1" onclick="toggleStrat(1)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">Precio se aleja del VWAP más de N desviaciones estándar → regresa. Alta win rate intraday.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">Dev. Std</span><input type="range" id="s1-dv" min="1" max="3" step="0.5" value="1.5" oninput="upd('s1-dv-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s1-dv-v">1.5</span></div>
+            <div class="pm-row"><span class="pm-lbl">RSI confirm</span><input type="range" id="s1-rc" min="60" max="80" value="70" oninput="upd('s1-rc-v',this.value)"><span class="pm-val" id="s1-rc-v">70</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s1-sl" min="0.5" max="4" step="0.5" value="1.5" oninput="upd('s1-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s1-sl-v">1.5</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s1-rr" min="1" max="3" step="0.5" value="1.5" oninput="upd('s1-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s1-rr-v">1.5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Bollinger Bounce -->
+      <div class="strat-card active" id="sc-2">
+        <div class="strat-header">
+          <div class="strat-icon">🎯</div>
+          <div class="strat-name" style="color:var(--yellow)">BOLLINGER BOUNCE</div>
+          <div class="strat-toggle on" id="st-2" onclick="toggleStrat(2)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">Precio toca banda exterior de Bollinger + RSI extremo → reversión hacia la media.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">BB Period</span><input type="range" id="s2-bp" min="14" max="30" value="20" oninput="upd('s2-bp-v',this.value)"><span class="pm-val" id="s2-bp-v">20</span></div>
+            <div class="pm-row"><span class="pm-lbl">BB Mult</span><input type="range" id="s2-bm" min="1.5" max="3" step="0.5" value="2" oninput="upd('s2-bm-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s2-bm-v">2.0</span></div>
+            <div class="pm-row"><span class="pm-lbl">RSI OS/OB</span><input type="range" id="s2-rl" min="25" max="40" value="30" oninput="upd('s2-rl-v',this.value)"><span class="pm-val" id="s2-rl-v">30</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s2-sl" min="0.5" max="4" step="0.5" value="1.5" oninput="upd('s2-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s2-sl-v">1.5</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s2-rr" min="1" max="3" step="0.5" value="1.5" oninput="upd('s2-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s2-rr-v">1.5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. RSI Divergence -->
+      <div class="strat-card active" id="sc-3">
+        <div class="strat-header">
+          <div class="strat-icon">🔀</div>
+          <div class="strat-name" style="color:var(--purple)">RSI DIVERGENCE</div>
+          <div class="strat-toggle on" id="st-3" onclick="toggleStrat(3)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">Precio hace nuevo mínimo/máximo pero RSI no confirma. Señal de reversión fuerte.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">RSI Period</span><input type="range" id="s3-rp" min="7" max="21" value="14" oninput="upd('s3-rp-v',this.value)"><span class="pm-val" id="s3-rp-v">14</span></div>
+            <div class="pm-row"><span class="pm-lbl">Lookback</span><input type="range" id="s3-lb" min="3" max="10" value="5" oninput="upd('s3-lb-v',this.value)"><span class="pm-val" id="s3-lb-v">5</span></div>
+            <div class="pm-row"><span class="pm-lbl">RSI Zone</span><input type="range" id="s3-rz" min="25" max="45" value="35" oninput="upd('s3-rz-v',this.value)"><span class="pm-val" id="s3-rz-v">35</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s3-sl" min="0.5" max="4" step="0.5" value="2" oninput="upd('s3-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s3-sl-v">2.0</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s3-rr" min="1" max="4" step="0.5" value="2.5" oninput="upd('s3-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s3-rr-v">2.5</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Volume Breakout -->
+      <div class="strat-card active" id="sc-4">
+        <div class="strat-header">
+          <div class="strat-icon">💥</div>
+          <div class="strat-name" style="color:var(--orange)">VOLUME BREAKOUT</div>
+          <div class="strat-toggle on" id="st-4" onclick="toggleStrat(4)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">Precio rompe máximo/mínimo reciente con volumen significativamente mayor al promedio.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">BO Lookback</span><input type="range" id="s4-lb" min="5" max="20" value="10" oninput="upd('s4-lb-v',this.value)"><span class="pm-val" id="s4-lb-v">10</span></div>
+            <div class="pm-row"><span class="pm-lbl">Vol Mult</span><input type="range" id="s4-vm" min="1.2" max="3" step="0.2" value="1.5" oninput="upd('s4-vm-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s4-vm-v">1.5</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s4-sl" min="0.5" max="4" step="0.5" value="2" oninput="upd('s4-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s4-sl-v">2.0</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s4-rr" min="1.5" max="5" step="0.5" value="3" oninput="upd('s4-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s4-rr-v">3.0</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Supertrend -->
+      <div class="strat-card active" id="sc-5">
+        <div class="strat-header">
+          <div class="strat-icon">⚡</div>
+          <div class="strat-name" style="color:var(--pink)">SUPERTREND</div>
+          <div class="strat-toggle on" id="st-5" onclick="toggleStrat(5)"></div>
+        </div>
+        <div class="strat-body">
+          <div class="strat-desc">ATR + dirección de tendencia. Sigue tendencia automáticamente. Alto win rate en trending.</div>
+          <div class="param-mini">
+            <div class="pm-row"><span class="pm-lbl">ATR Period</span><input type="range" id="s5-ap" min="7" max="21" value="10" oninput="upd('s5-ap-v',this.value)"><span class="pm-val" id="s5-ap-v">10</span></div>
+            <div class="pm-row"><span class="pm-lbl">ATR Mult</span><input type="range" id="s5-am" min="1" max="5" step="0.5" value="3" oninput="upd('s5-am-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s5-am-v">3.0</span></div>
+            <div class="pm-row"><span class="pm-lbl">SL %</span><input type="range" id="s5-sl" min="0.5" max="4" step="0.5" value="2" oninput="upd('s5-sl-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s5-sl-v">2.0</span></div>
+            <div class="pm-row"><span class="pm-lbl">R:R</span><input type="range" id="s5-rr" min="1" max="4" step="0.5" value="2" oninput="upd('s5-rr-v',parseFloat(this.value).toFixed(1))"><span class="pm-val" id="s5-rr-v">2.0</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- Progress -->
+    <div class="prog-bar" id="prog-bar">
+      <div class="prog-info"><span id="prog-lbl">Corriendo estrategias...</span><span id="prog-pct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+
+    <!-- Regime -->
+    <div class="regime-box" id="regime-box" style="display:none">
+      <span class="regime-lbl">Régimen actual:</span>
+      <span class="regime-badge" id="regime-badge">—</span>
+      <span class="regime-info" id="regime-info">—</span>
+      <span style="margin-left:auto;font-size:9px;color:var(--muted)" id="regime-rec">—</span>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-row" id="summary-row">
+      <div class="sum-card"><div class="sum-lbl">Mejor estrategia</div><div class="sum-val acc" id="sm-best">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Mejor Win Rate</div><div class="sum-val" id="sm-wr">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Mejor Profit F.</div><div class="sum-val" id="sm-pf">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Total Trades</div><div class="sum-val" id="sm-tr">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Estrategias OK</div><div class="sum-val" id="sm-ok">—</div></div>
+      <div class="sum-card"><div class="sum-lbl">Par / TF</div><div class="sum-val acc" id="sm-pair">—</div></div>
+    </div>
+
+    <!-- Results -->
+    <div class="results-area" id="results-area">
+      <div class="empty">
+        Seleccioná el par y timeframe<br>
+        y presioná ▶ ANALIZAR TODO<br>
+        para comparar las 6 estrategias
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ─── UTILS ──────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const upd = (id, val) => $(id).textContent = val;
+
+const stratEnabled = [true,true,true,true,true,true];
+const stratColors = ['var(--green)','var(--cyan)','var(--yellow)','var(--purple)','var(--orange)','var(--pink)'];
+const stratNames = ['EMA CROSS','VWAP REVERSION','BOLLINGER BOUNCE','RSI DIVERGENCE','VOLUME BREAKOUT','SUPERTREND'];
+const stratIcons = ['📈','🔵','🎯','🔀','💥','⚡'];
+
+function toggleStrat(i){
+  stratEnabled[i]=!stratEnabled[i];
+  $(`st-${i}`).classList.toggle('on',stratEnabled[i]);
+  $(`sc-${i}`).classList.toggle('active',stratEnabled[i]);
+}
+
+// ─── INDICATORS ─────────────────────────────────────────
+function ema(data,p){
+  const k=2/(p+1),r=new Array(data.length).fill(null);
+  let s=0;for(let i=0;i<p;i++)s+=data[i];r[p-1]=s/p;
+  for(let i=p;i<data.length;i++)r[i]=data[i]*k+r[i-1]*(1-k);
+  return r;
+}
+function rsi(cl,p=14){
+  const r=new Array(cl.length).fill(null);
+  let g=0,l=0;
+  for(let i=1;i<=p;i++){const d=cl[i]-cl[i-1];if(d>0)g+=d;else l-=d;}
+  let ag=g/p,al=l/p;
+  r[p]=100-100/(1+ag/(al||.0001));
+  for(let i=p+1;i<cl.length;i++){
+    const d=cl[i]-cl[i-1];
+    ag=(ag*(p-1)+Math.max(d,0))/p;al=(al*(p-1)+Math.max(-d,0))/p;
+    r[i]=100-100/(1+ag/(al||.0001));
+  }
+  return r;
+}
+function atr(candles,p=14){
+  const r=new Array(candles.length).fill(null);
+  let sum=0;
+  for(let i=1;i<=p;i++){
+    const c=candles[i],prev=candles[i-1];
+    sum+=Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close));
+  }
+  r[p]=sum/p;
+  for(let i=p+1;i<candles.length;i++){
+    const c=candles[i],prev=candles[i-1];
+    const tr=Math.max(c.high-c.low,Math.abs(c.high-prev.close),Math.abs(c.low-prev.close));
+    r[i]=(r[i-1]*(p-1)+tr)/p;
+  }
+  return r;
+}
+function vwap(candles){
+  let cumTV=0,cumV=0,cumVar=0;
+  return candles.map(c=>{
+    const tp=(c.high+c.low+c.close)/3;
+    cumTV+=tp*c.volume;cumV+=c.volume;
+    const v=cumV>0?cumTV/cumV:c.close;
+    cumVar+=c.volume*(tp-v)**2;
+    const dev=Math.sqrt(cumVar/(cumV||1));
+    return{v,dev};
+  });
+}
+function bollinger(cl,p=20,mult=2){
+  return cl.map((_,i)=>{
+    if(i<p-1)return null;
+    const sl=cl.slice(i-p+1,i+1),m=sl.reduce((a,b)=>a+b,0)/p;
+    const std=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/p);
+    return{upper:m+mult*std,mid:m,lower:m-mult*std};
+  });
+}
+function supertrend(candles,p=10,mult=3){
+  const atrArr=atr(candles,p);
+  const cl=candles.map(c=>c.close);
+  const st=new Array(candles.length).fill(null);
+  const dir=new Array(candles.length).fill(1);
+  for(let i=p;i<candles.length;i++){
+    const a=atrArr[i];if(!a)continue;
+    const hl2=(candles[i].high+candles[i].low)/2;
+    const upperBand=hl2+mult*a,lowerBand=hl2-mult*a;
+    const prevST=st[i-1]||lowerBand,prevDir=dir[i-1]||1;
+    let curST,curDir;
+    if(prevDir===1){
+      curST=Math.max(lowerBand,prevST);
+      curDir=cl[i]<curST?-1:1;
+    }else{
+      curST=Math.min(upperBand,prevST);
+      curDir=cl[i]>curST?1:-1;
+    }
+    st[i]=curST;dir[i]=curDir;
+  }
+  return{st,dir};
+}
+
+// ─── DETECT REGIME ──────────────────────────────────────
+function detectRegime(candles){
+  const cl=candles.map(c=>c.close);
+  const n=cl.length;
+  // ADX approximation via EMA of DM
+  const e20=ema(cl,20),e50=ema(cl,50);
+  const e20l=e20[n-1],e50l=e50[n-1];
+  // Volatility: std of returns
+  const returns=cl.slice(-30).map((v,i,a)=>i>0?(v-a[i-1])/a[i-1]:0).slice(1);
+  const meanR=returns.reduce((a,b)=>a+b,0)/returns.length;
+  const stdR=Math.sqrt(returns.reduce((a,b)=>a+(b-meanR)**2,0)/returns.length);
+  const vol=stdR*100;
+  // Trend strength: how far price from 50 EMA
+  const trendPct=Math.abs(cl[n-1]-e50l)/e50l*100;
+
+  if(vol>2.5) return{type:'volatile',label:'VOLÁTIL 🔥',cls:'regime-volatile',info:`Volatilidad: ${vol.toFixed(2)}% — Riesgo alto`,rec:'Bollinger Bounce y VWAP Reversion más efectivos'};
+  if(trendPct>1.5) return{type:'trending',label:'EN TENDENCIA 📈',cls:'regime-trending',info:`Tendencia: ${trendPct.toFixed(2)}% vs EMA50`,rec:'EMA Cross y Supertrend más efectivos'};
+  return{type:'ranging',label:'LATERAL 〰️',cls:'regime-ranging',info:`Rango estrecho — TrendPct: ${trendPct.toFixed(2)}%`,rec:'Bollinger Bounce y RSI Divergence más efectivos'};
+}
+
+// ─── BACKTEST ENGINE ────────────────────────────────────
+function runBT(candles, entries){
+  // entries: array of {dir, entryIdx, entryTime}
+  // Returns trades with SL/TP exits
+  const trades=[];
+  let cap=1000,maxC=1000,maxDD=0;
+  const equity=[{time:candles[0].time,value:1000}];
+  const riskAmt=20; // fixed $20 risk per trade
+
+  entries.forEach(e=>{
+    const{dir,entryIdx,entryTime,sl,tp}=e;
+    let exitTime=null,exitP=null,res=null;
+    for(let i=entryIdx+1;i<candles.length;i++){
+      const c=candles[i];
+      if(dir==='long'){
+        if(c.low<=sl){exitP=sl;res='SL';exitTime=c.time;break;}
+        if(c.high>=tp){exitP=tp;res='TP';exitTime=c.time;break;}
+      }else{
+        if(c.high>=sl){exitP=sl;res='SL';exitTime=c.time;break;}
+        if(c.low<=tp){exitP=tp;res='TP';exitTime=c.time;break;}
+      }
+    }
+    if(!exitTime){exitP=candles[candles.length-1].close;res='OPEN';exitTime=candles[candles.length-1].time;}
+    const win=res==='TP'||(res==='OPEN'&&((dir==='long'&&exitP>e.entry)||(dir==='short'&&exitP<e.entry)));
+    const pnl=win?riskAmt*e.rr:-riskAmt;
+    cap+=pnl;
+    if(cap>maxC)maxC=cap;
+    const dd=(maxC-cap)/maxC*100;if(dd>maxDD)maxDD=dd;
+    trades.push({dir,entry:e.entry,exit:exitP,sl,tp,pnl,eTime:entryTime,xTime:exitTime,res,win});
+    equity.push({time:exitTime,value:Math.round(cap*100)/100});
+  });
+
+  if(!trades.length)return null;
+  const wins=trades.filter(t=>t.win),losses=trades.filter(t=>!t.win);
+  const gw=wins.reduce((a,t)=>a+t.pnl,0),gl=Math.abs(losses.reduce((a,t)=>a+t.pnl,0));
+  return{
+    trades,equity,
+    met:{
+      wr:trades.length?wins.length/trades.length*100:0,
+      pf:gl===0?99:gw/gl,
+      ret:(cap-1000)/1000*100,
+      dd:maxDD,
+      total:trades.length,
+      cap
+    }
+  };
+}
+
+// ─── STRATEGY 0: EMA CROSS ──────────────────────────────
+function stratEmaCross(candles){
+  const p={ef:+$('s0-ef').value,es:+$('s0-es').value,rm:+$('s0-rm').value,sl:+$('s0-sl').value,rr:+$('s0-rr').value};
+  const cl=candles.map(c=>c.close);
+  const e9=ema(cl,p.ef),e21=ema(cl,p.es),rs=rsi(cl,14);
+  const entries=[];
+  for(let i=p.es+1;i<candles.length;i++){
+    const e9c=e9[i],e21c=e21[i],e9p=e9[i-1],e21p=e21[i-1],r=rs[i];
+    if(!e9c||!e21c||!r)continue;
+    const en=candles[i].close;
+    if(e9p<e21p&&e9c>e21c&&r>=p.rm&&r<=70)
+      entries.push({dir:'long',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1-p.sl/100),tp:en*(1+p.sl/100*p.rr),rr:p.rr});
+    else if(e9p>e21p&&e9c<e21c&&r<=(100-p.rm)&&r>=30)
+      entries.push({dir:'short',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1+p.sl/100),tp:en*(1-p.sl/100*p.rr),rr:p.rr});
+  }
+  return runBT(candles,entries);
+}
+
+// ─── STRATEGY 1: VWAP REVERSION ─────────────────────────
+function stratVwapReversion(candles){
+  const p={dv:+$('s1-dv').value,rc:+$('s1-rc').value,sl:+$('s1-sl').value,rr:+$('s1-rr').value};
+  const vw=vwap(candles);
+  const rs=rsi(candles.map(c=>c.close),14);
+  const entries=[];
+  for(let i=20;i<candles.length-1;i++){
+    const{v,dev}=vw[i],r=rs[i];
+    if(!r)continue;
+    const price=candles[i].close,en=price;
+    if(price<v-dev*p.dv&&r<(100-p.rc))
+      entries.push({dir:'long',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1-p.sl/100),tp:en*(1+p.sl/100*p.rr),rr:p.rr});
+    else if(price>v+dev*p.dv&&r>p.rc)
+      entries.push({dir:'short',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1+p.sl/100),tp:en*(1-p.sl/100*p.rr),rr:p.rr});
+  }
+  return runBT(candles,entries);
+}
+
+// ─── STRATEGY 2: BOLLINGER BOUNCE ───────────────────────
+function stratBollingerBounce(candles){
+  const p={bp:+$('s2-bp').value,bm:+$('s2-bm').value,rl:+$('s2-rl').value,sl:+$('s2-sl').value,rr:+$('s2-rr').value};
+  const cl=candles.map(c=>c.close);
+  const bb=bollinger(cl,p.bp,p.bm);
+  const rs=rsi(cl,14);
+  const entries=[];
+  for(let i=p.bp;i<candles.length-1;i++){
+    const b=bb[i],r=rs[i];
+    if(!b||!r)continue;
+    const price=cl[i],en=price;
+    if(price<=b.lower&&r<=p.rl)
+      entries.push({dir:'long',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1-p.sl/100),tp:b.mid,rr:p.rr});
+    else if(price>=b.upper&&r>=(100-p.rl))
+      entries.push({dir:'short',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1+p.sl/100),tp:b.mid,rr:p.rr});
+  }
+  return runBT(candles,entries);
+}
+
+// ─── STRATEGY 3: RSI DIVERGENCE ─────────────────────────
+function stratRsiDivergence(candles){
+  const p={rp:+$('s3-rp').value,lb:+$('s3-lb').value,rz:+$('s3-rz').value,sl:+$('s3-sl').value,rr:+$('s3-rr').value};
+  const cl=candles.map(c=>c.close);
+  const rs=rsi(cl,p.rp);
+  const entries=[];
+  for(let i=p.rp+p.lb;i<candles.length-1;i++){
+    const r=rs[i];if(!r)continue;
+    // Bullish divergence: price lower low, RSI higher low
+    const priceLL=cl[i]<Math.min(...cl.slice(i-p.lb,i));
+    const rsiHL=r>Math.min(...rs.slice(i-p.lb,i).filter(Boolean));
+    if(priceLL&&rsiHL&&r<p.rz){
+      const en=cl[i];
+      entries.push({dir:'long',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1-p.sl/100),tp:en*(1+p.sl/100*p.rr),rr:p.rr});
+    }
+    // Bearish divergence: price higher high, RSI lower high
+    const priceHH=cl[i]>Math.max(...cl.slice(i-p.lb,i));
+    const rsiLH=r<Math.max(...rs.slice(i-p.lb,i).filter(Boolean));
+    if(priceHH&&rsiLH&&r>(100-p.rz)){
+      const en=cl[i];
+      entries.push({dir:'short',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1+p.sl/100),tp:en*(1-p.sl/100*p.rr),rr:p.rr});
+    }
+  }
+  return runBT(candles,entries);
+}
+
+// ─── STRATEGY 4: VOLUME BREAKOUT ────────────────────────
+function stratVolumeBreakout(candles){
+  const p={lb:+$('s4-lb').value,vm:+$('s4-vm').value,sl:+$('s4-sl').value,rr:+$('s4-rr').value};
+  const entries=[];
+  for(let i=p.lb+1;i<candles.length-1;i++){
+    const c=candles[i];
+    const recentH=Math.max(...candles.slice(i-p.lb,i).map(x=>x.high));
+    const recentL=Math.min(...candles.slice(i-p.lb,i).map(x=>x.low));
+    const avgVol=candles.slice(i-p.lb,i).reduce((a,b)=>a+b.volume,0)/p.lb;
+    const highVol=c.volume>avgVol*p.vm;
+    if(!highVol)continue;
+    const en=c.close;
+    if(c.high>recentH&&c.close>recentH)
+      entries.push({dir:'long',entryIdx:i,entryTime:c.time,entry:en,sl:en*(1-p.sl/100),tp:en*(1+p.sl/100*p.rr),rr:p.rr});
+    else if(c.low<recentL&&c.close<recentL)
+      entries.push({dir:'short',entryIdx:i,entryTime:c.time,entry:en,sl:en*(1+p.sl/100),tp:en*(1-p.sl/100*p.rr),rr:p.rr});
+  }
+  return runBT(candles,entries);
+}
+
+// ─── STRATEGY 5: SUPERTREND ─────────────────────────────
+function stratSupertrend(candles){
+  const p={ap:+$('s5-ap').value,am:+$('s5-am').value,sl:+$('s5-sl').value,rr:+$('s5-rr').value};
+  const{st,dir}=supertrend(candles,p.ap,p.am);
+  const entries=[];
+  for(let i=p.ap+1;i<candles.length-1;i++){
+    if(!st[i]||!dir[i])continue;
+    const prevDir=dir[i-1],curDir=dir[i];
+    if(prevDir===-1&&curDir===1){
+      const en=candles[i].close;
+      entries.push({dir:'long',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1-p.sl/100),tp:en*(1+p.sl/100*p.rr),rr:p.rr});
+    }else if(prevDir===1&&curDir===-1){
+      const en=candles[i].close;
+      entries.push({dir:'short',entryIdx:i,entryTime:candles[i].time,entry:en,sl:en*(1+p.sl/100),tp:en*(1-p.sl/100*p.rr),rr:p.rr});
+    }
+  }
+  return runBT(candles,entries);
+}
+
+const stratFns=[stratEmaCross,stratVwapReversion,stratBollingerBounce,stratRsiDivergence,stratVolumeBreakout,stratSupertrend];
+
+// ─── EQUITY MINI CHART ──────────────────────────────────
+function drawEquity(canvasId,equity){
+  const canvas=$(canvasId);if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.offsetWidth,H=canvas.offsetHeight;
+  canvas.width=W;canvas.height=H;
+  if(equity.length<2)return;
+  const vals=equity.map(e=>e.value);
+  const minV=Math.min(...vals),maxV=Math.max(...vals),range=maxV-minV||1;
+  const pts=vals.map((v,i)=>({x:i/(vals.length-1)*W,y:H-(v-minV)/range*(H-8)-4}));
+  const isPos=vals[vals.length-1]>=vals[0];
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,isPos?'rgba(0,232,122,.35)':'rgba(255,45,85,.35)');
+  grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.beginPath();ctx.moveTo(pts[0].x,H);
+  pts.forEach(p=>ctx.lineTo(p.x,p.y));
+  ctx.lineTo(pts[pts.length-1].x,H);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));
+  ctx.strokeStyle=isPos?'#00e87a':'#ff2d55';ctx.lineWidth=2;ctx.stroke();
+}
+
+// ─── RENDER RESULTS ─────────────────────────────────────
+function renderResults(results){
+  const valid=results.filter(r=>r.result&&r.result.met.total>=3);
+  valid.sort((a,b)=>b.result.met.pf-a.result.met.pf);
+
+  // Summary
+  if(valid.length){
+    const best=valid[0];
+    $('sm-best').textContent=best.name;
+    $('sm-wr').textContent=valid.reduce((a,b)=>b.result.met.wr>a.result.met.wr?b:a).result.met.wr.toFixed(1)+'%';
+    $('sm-pf').textContent=best.result.met.pf<90?best.result.met.pf.toFixed(2):'∞';
+    $('sm-tr').textContent=valid.reduce((a,b)=>a+b.result.met.total,0);
+    const okCount=valid.filter(r=>r.result.met.pf>=1.2&&r.result.met.wr>=45).length;
+    $('sm-ok').textContent=okCount+' / '+valid.length;
+    $('sm-ok').className='sum-val '+(okCount>=3?'pos':okCount>=2?'warn':'neg');
+  }
+  $('sm-pair').textContent=$('g-pair').value.replace('USDT','/USDT')+' '+$('g-tf').value;
+
+  const pfC=v=>v>=2?'var(--green)':v>=1.5?'var(--cyan)':v>=1?'var(--yellow)':'var(--red)';
+  const wrC=v=>v>=60?'var(--green)':v>=50?'var(--cyan)':v>=45?'var(--yellow)':'var(--red)';
+  const ddC=v=>v<=10?'var(--green)':v<=20?'var(--yellow)':'var(--red)';
+
+  const area=$('results-area');
+  area.innerHTML='';
+
+  // Render all (sorted)
+  const allResults=[...results].sort((a,b)=>{
+    if(!a.result&&!b.result)return 0;
+    if(!a.result)return 1;if(!b.result)return -1;
+    return b.result.met.pf-a.result.met.pf;
+  });
+
+  allResults.forEach((r,rank)=>{
+    const res=r.result;
+    const hasData=res&&res.met.total>=3;
+    const pf=hasData?res.met.pf:0;
+    const verdict=!hasData?'neutral':pf>=1.5&&res.met.wr>=50?'use':pf>=1.2&&res.met.wr>=45?'maybe':pf>=1?'neutral':'avoid';
+    const verdictTxt={use:'✅ USAR',maybe:'🟡 CONSIDERAR',avoid:'❌ EVITAR',neutral:'⚪ SIN DATOS'};
+    const rankClass=rank===0?'winner':rank===1?'second':rank===2?'third':pf<1&&hasData?'poor':'';
+
+    const div=document.createElement('div');
+    div.className=`strat-result ${rankClass}`;
+    div.innerHTML=`
+      <div class="sr-header" onclick="toggleDetail('sd-${r.idx}')">
+        <div class="sr-rank ${rank<3?'r'+(rank+1):''}">${rank===0?'🥇':rank===1?'🥈':rank===2?'🥉':'#'+(rank+1)}</div>
+        <div class="sr-icon">${r.icon}</div>
+        <div class="sr-name" style="color:${r.color}">${r.name}</div>
+        <div class="sr-verdict ${verdict}">${verdictTxt[verdict]}</div>
+      </div>
+      <div class="sr-metrics">
+        <div class="sr-met"><div class="sr-met-lbl">Win Rate</div><div class="sr-met-val" style="color:${hasData?wrC(res.met.wr):'var(--muted)'}">${hasData?res.met.wr.toFixed(1)+'%':'—'}</div></div>
+        <div class="sr-met"><div class="sr-met-lbl">Profit Factor</div><div class="sr-met-val" style="color:${hasData?pfC(pf):'var(--muted)'}">${hasData?(pf<90?pf.toFixed(2):'∞'):'—'}</div></div>
+        <div class="sr-met"><div class="sr-met-lbl">Retorno</div><div class="sr-met-val" style="color:${hasData?(res.met.ret>=0?'var(--green)':'var(--red)'):'var(--muted)'}">${hasData?(res.met.ret>=0?'+':'')+res.met.ret.toFixed(1)+'%':'—'}</div></div>
+        <div class="sr-met"><div class="sr-met-lbl">Max Drawdown</div><div class="sr-met-val" style="color:${hasData?ddC(res.met.dd):'var(--muted)'}">${hasData?'-'+res.met.dd.toFixed(1)+'%':'—'}</div></div>
+        <div class="sr-met"><div class="sr-met-lbl">Trades</div><div class="sr-met-val" style="color:var(--cyan)">${hasData?res.met.total:'—'}</div></div>
+        <div class="sr-met"><div class="sr-met-lbl">Capital Final</div><div class="sr-met-val" style="color:${hasData?(res.met.cap>=1000?'var(--green)':'var(--red)'):'var(--muted)'}">${hasData?'$'+Math.round(res.met.cap):'—'}</div></div>
+      </div>
+      <div class="sr-body" id="sd-${r.idx}">
+        ${hasData?`
+        <div class="eq-wrap"><canvas class="eq-canvas" id="eq-${r.idx}"></canvas></div>
+        <div style="margin-top:12px;font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:6px">ÚLTIMOS 10 TRADES</div>
+        <div class="trade-mini-head"><div>#</div><div>DIR</div><div>ENTRADA</div><div>SALIDA</div><div>SL</div><div>TP</div><div>P&L</div><div>RES</div></div>
+        ${[...res.trades].reverse().slice(0,10).map((t,i)=>`
+          <div class="trade-mini-row ${t.win?'w':'l'}">
+            <div style="color:var(--muted)">${res.trades.length-i}</div>
+            <div><span class="tag ${t.dir}">${t.dir==='long'?'L':'S'}</span></div>
+            <div>${fmtP(t.entry)}</div>
+            <div>${fmtP(t.exit)}</div>
+            <div style="color:var(--red);font-size:9px">${fmtP(t.sl)}</div>
+            <div style="color:var(--green);font-size:9px">${fmtP(t.tp)}</div>
+            <div style="color:${t.win?'var(--green)':'var(--red)'}">${t.pnl>=0?'+':''}${t.pnl.toFixed(1)}</div>
+            <div><span class="tag ${t.res==='TP'?'tp':'sl'}">${t.res}</span></div>
+          </div>`).join('')}
+        `:'<div style="padding:20px;text-align:center;color:var(--muted);font-size:10px">Sin suficientes trades con estos parámetros</div>'}
+      </div>
+    `;
+    area.appendChild(div);
+
+    if(hasData){
+      requestAnimationFrame(()=>drawEquity(`eq-${r.idx}`,res.equity));
+    }
+  });
+}
+
+function toggleDetail(id){
+  const el=$(id);
+  el.classList.toggle('open');
+}
+
+const fmtP=n=>!n&&n!==0?'—':n<1?n.toFixed(5):n<100?n.toFixed(3):n.toFixed(2);
+
+// ─── MAIN RUN ────────────────────────────────────────────
+async function runAll(){
+  $('run-btn').disabled=true;
+  $('results-area').innerHTML='<div class="empty">Descargando datos de Binance...</div>';
+
+  let candles;
+  try{
+    const res=await fetch(`https://api.binance.com/api/v3/klines?symbol=${$('g-pair').value}&interval=${$('g-tf').value}&limit=${$('g-limit').value}`);
+    const raw=await res.json();
+    candles=raw.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));
+  }catch(e){
+    $('results-area').innerHTML='<div class="empty" style="color:var(--red)">Error al cargar datos. Revisá la conexión.</div>';
+    $('run-btn').disabled=false;return;
+  }
+
+  // Detect regime
+  const regime=detectRegime(candles);
+  const rb=$('regime-box');
+  rb.style.display='flex';
+  $('regime-badge').textContent=regime.label;
+  $('regime-badge').className='regime-badge '+regime.cls;
+  $('regime-info').textContent=regime.info;
+  $('regime-rec').textContent='💡 '+regime.rec;
+
+  // Run each strategy
+  const results=[];
+  const active=stratFns.filter((_,i)=>stratEnabled[i]);
+  const activeIdx=stratFns.map((_,i)=>i).filter(i=>stratEnabled[i]);
+
+  $('prog-bar').classList.add('vis');
+
+  for(let j=0;j<activeIdx.length;j++){
+    const i=activeIdx[j];
+    $('prog-fill').style.width=((j+1)/activeIdx.length*100)+'%';
+    $('prog-pct').textContent=Math.round((j+1)/activeIdx.length*100)+'%';
+    $('prog-lbl').textContent=`Corriendo ${stratNames[i]}...`;
+    await new Promise(r=>setTimeout(r,0));
+    let res=null;
+    try{res=stratFns[i](candles);}catch(e){console.warn(stratNames[i],e);}
+    results.push({idx:i,name:stratNames[i],icon:stratIcons[i],color:stratColors[i],result:res});
+  }
+
+  $('prog-bar').classList.remove('vis');
+  renderResults(results);
+  $('run-btn').disabled=false;
+}
+
+$('g-pair').addEventListener('change',()=>{});
+$('g-tf').addEventListener('change',()=>{});
+runAll();
+</script>
+</body>
+</html>
